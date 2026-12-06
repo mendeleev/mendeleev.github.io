@@ -1,6 +1,6 @@
 // Service worker «Робо-Склад»: гра працює офлайн.
 // VERSION підставляє збірка (build.mjs): хеш вмісту гри, тож кеш оновлюється сам.
-const VERSION = "robo-sklad-31b5c549b5";
+const VERSION = "robo-sklad-d0a1da3d46";
 const ASSETS = [
   "./",
   "index.html",
@@ -11,13 +11,19 @@ const ASSETS = [
   "fonts/rubik-cyrillic-700-normal.woff2",
   "fonts/rubik-cyrillic-800-normal.woff2",
   "fonts/rubik-latin-500-normal.woff2",
+  "fonts/rubik-latin-ext-500-normal.woff2",
   "fonts/rubik-latin-600-normal.woff2",
+  "fonts/rubik-latin-ext-600-normal.woff2",
   "fonts/rubik-latin-700-normal.woff2",
+  "fonts/rubik-latin-ext-700-normal.woff2",
   "fonts/rubik-latin-800-normal.woff2",
+  "fonts/rubik-latin-ext-800-normal.woff2",
   "fonts/unbounded-cyrillic-700-normal.woff2",
   "fonts/unbounded-cyrillic-800-normal.woff2",
   "fonts/unbounded-latin-700-normal.woff2",
+  "fonts/unbounded-latin-ext-700-normal.woff2",
   "fonts/unbounded-latin-800-normal.woff2",
+  "fonts/unbounded-latin-ext-800-normal.woff2",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/maskable-192.png",
