@@ -1,6 +1,6 @@
 // Service worker «Робо-Склад»: гра працює офлайн.
 // VERSION підставляє збірка (build.mjs): хеш вмісту гри, тож кеш оновлюється сам.
-const VERSION = "robo-sklad-d0a1da3d46";
+const VERSION = "robo-sklad-da97896e00";
 const ASSETS = [
   "./",
   "index.html",
