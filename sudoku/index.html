@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Судоку</title>
+<meta name="description" content="Судоку українською: поля 9×9 і 6×6, чотири рівні складності, судоку дня й підказки з поясненнями. Працює офлайн.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7c7a3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1b26" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Крокусова полонина: тепле небо, зелені хребти, фіалкові крокуси; дев'ять білих блоків просто на траві. --p (0…1) – скільки заповнено */
+:root{color-scheme:light dark;
+--sky1:light-dark(#f7c7a3,#1d1b26);--sky2:light-dark(#ffeccb,#6a4c4c);--day1:light-dark(#fbdc9c,#24222f);--day2:light-dark(#fff7de,#77685c);
+--far:light-dark(#c9cda3,#4d5642);--mid:light-dark(#94ab6b,#38462e);--near:light-dark(#5f834a,#283721);--ground:light-dark(#2d5030,#151e11);
+--table:light-dark(#234126,#10170d);--title:light-dark(#1f3a22,#f5f4e8);--og:#f0f4e4;--ogs:light-dark(#d3dfc6,#aebaa0);
+--sheet:light-dark(#fffefa,#27331f);--thin:light-dark(#e3e8d6,#3a492f);--ink:light-dark(#1b2418,#f3f6ea);--soft:light-dark(#58644f,#b3bfa6);
+--pen:light-dark(#6233b0,#cdb6ff);--peer:light-dark(#edf3e1,#34432a);--same:light-dark(#e2d5fb,#4c3f6e);--mark:#bfa1f7;--onm:#1a1030;--penm:#43178c;
+--red:light-dark(#b91429,#ffa096);--redbg:light-dark(#ffe1dc,#542c27);--key:light-dark(#ebf1df,#374730);--go:light-dark(#6233b0,#7a4fd0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;background:var(--ground)}
+body{margin:0;min-height:100%;color:var(--ink);font:16px/1.45 Onest,system-ui,sans-serif;overflow-x:clip;background:var(--ground)}
+h1,h2{font-family:Unbounded,Onest,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid light-dark(#8a5be0,#cdb6ff);outline-offset:2px}
+svg.ic,.tools svg,#pad svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{--b:min(100vw - 28px,max(244px,100dvh - 322px),600px);position:relative;isolation:isolate;width:var(--b);min-height:100dvh;margin:auto;padding:12px 0 14px;display:grid;grid-template-rows:minmax(64px,1fr) auto auto;gap:10px}
+header{position:relative;display:flex;align-items:flex-start;gap:8px}
+h1{font-size:clamp(20px,calc(var(--b)*.076),38px);margin:0 auto 0 4px;color:var(--title);line-height:44px}
+header button{height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center}
+#new{background:var(--go);color:#fff;padding:0 18px;font-weight:600;white-space:nowrap}
+#more{width:44px;background:var(--sheet)}
+.scene{--s:clamp(110px,45dvh - 150px,230px);--from:calc(var(--s)*.64 - 55px);position:absolute;z-index:-1;top:-12px;bottom:calc(var(--s)*-.25);left:50%;width:100vw;transform:translateX(-50%);overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2)) 0 0/100% 80% no-repeat var(--ground)}
+.scene::before{content:"";position:absolute;inset:0 0 20%;background:linear-gradient(var(--day1),var(--day2));opacity:var(--p);transition:opacity 1.2s}
+.fields{display:none;position:absolute;z-index:-2;left:50%;width:100vw;height:calc(var(--b) + 190px);bottom:0;transform:translateX(-50%);overflow:visible}
+.g2{fill:light-dark(#274929,#12190e)}.g3{fill:light-dark(#224124,#10160c)}
+#sun{position:absolute;left:calc(50% - 34px);width:68px;height:68px;border-radius:50%;bottom:calc(var(--from) + var(--p)*(100% - 82px - var(--from)));background:light-dark(#fff3cf,#f4f1df);box-shadow:0 0 0 14px light-dark(rgb(255 243 207/.38),rgb(244 241 223/.09));transition:bottom 1.2s cubic-bezier(.3,.8,.4,1)}
+.scene svg{position:absolute;left:0;bottom:-4px;width:100%;height:calc(var(--s) + 4px)}
+.f1{fill:var(--far)}.f2{fill:var(--mid)}.f3{fill:var(--near)}.f4{fill:var(--ground)}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="ridge" viewBox="0 0 1200 230" preserveAspectRatio="xMidYMax slice">
+<path class="f1" d="M0 118C70 104 110 78 170 74s90 26 150 20 88-56 150-60 84 40 140 42 96-62 160-58 80 52 138 54 110-34 160-30 90 24 132 30V200H0z"/>
+<path class="f2" d="M0 132c80 6 130-24 200-22s110 34 180 26 110-44 176-40 100 44 168 42 120-52 190-46 90 38 150 36 90-18 136-16V200H0z"/>
+<path class="f3" d="M0 142c90-14 150 18 240 16s150-30 240-26 160 34 250 28 170-36 260-28 140 24 210 20V200H0z"/>
+<g class="f4"><path d="M0 172c120-22 230 6 350 4s200-24 330-16 220 20 330 8 120-10 190-6V230H0z"/>
+<path id="fir" d="M0 0-7 14h4l-7 13h5l-8 15h26L5 27h5L3 14h4z"/>
+<use href="#fir" x="346" y="136"/><use href="#fir" transform="translate(368 146) scale(.8)"/><use href="#fir" transform="translate(326 150) scale(.7)"/>
+<use href="#fir" x="820" y="130"/><use href="#fir" transform="translate(842 138) scale(.85)"/><use href="#fir" transform="translate(800 140) scale(.7)"/><use href="#fir" transform="translate(868 144) scale(.65)"/><use href="#fir" transform="translate(150 132) scale(1.1)"/><use href="#fir" transform="translate(180 144) scale(.8)"/><use href="#fir" transform="translate(1040 134) scale(1.05)"/><use href="#fir" transform="translate(1075 142) scale(.8)"/><path d="M698 148l20-17 20 17v18h-40z"/></g>
+<path d="M713 151h9v8h-9z" fill="#ffd27a"/>
+<defs><g id="cro"><path d="M0 7V-2" stroke="#8fb36a" stroke-width="2.500"/><path fill="#8b5cd6" d="M0 0C-11-4-11-16-7-23-3-18 0-15 0-15S3-18 7-23C11-16 11-4 0 0z"/><path fill="#c9adfa" d="M0-1C-6-7-5-18 0-26 5-18 6-7 0-1z"/></g></defs><use href="#cro" transform="translate(432 179) scale(1)"/><use href="#cro" transform="translate(450 183) scale(0.8)"/><use href="#cro" transform="translate(468 178) scale(0.9)"/><use href="#cro" transform="translate(556 180) scale(1)"/><use href="#cro" transform="translate(574 184) scale(0.8)"/><use href="#cro" transform="translate(604 183) scale(0.95)"/><use href="#cro" transform="translate(652 179) scale(0.85)"/><use href="#cro" transform="translate(668 182) scale(1.05)"/><use href="#cro" transform="translate(752 177) scale(0.95)"/><use href="#cro" transform="translate(770 182) scale(0.8)"/><use href="#cro" transform="translate(120 169) scale(1.1)"/><use href="#cro" transform="translate(240 177) scale(0.9)"/><use href="#cro" transform="translate(262 179) scale(1.1)"/><use href="#cro" transform="translate(900 175) scale(1)"/><use href="#cro" transform="translate(925 179) scale(0.85)"/><use href="#cro" transform="translate(1010 177) scale(1)"/><use href="#cro" transform="translate(1120 177) scale(0.9)"/>
+</symbol></defs></svg>
+<main>
+<svg class="fields" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="g2"><use href="#fir" transform="translate(120 302) scale(2.3)"/><use href="#fir" transform="translate(172 326) scale(1.7)"/><use href="#fir" transform="translate(1085 296) scale(1.8)"/><path d="M0 400c200-60 380 30 600 20s380-80 600-40v320H0z"/></g><g class="g3"><use href="#fir" transform="translate(70 455) scale(3)"/><use href="#fir" transform="translate(1040 440) scale(2.6)"/><use href="#fir" transform="translate(1110 425) scale(3.3)"/><path d="M0 560c220-50 420 20 640 10s360-60 560-30v160H0z"/></g></svg>
+<header>
+<div class="scene" aria-hidden="true"><div id="sun"></div><svg><use href="#ridge"/></svg></div>
+<h1>Судоку</h1>
+<button id="new">Нова гра</button>
+<button id="more" aria-label="Налаштування і правила"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+</header>
+<style>
+.card{position:relative}
+.info{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:38px;padding:0 4px;font-size:15px;color:var(--ogs)}
+.info b{color:var(--og);font-weight:600}
+#pause{justify-self:end;display:flex;align-items:center;gap:6px;height:44px;padding-left:14px;color:var(--og);font-variant-numeric:tabular-nums;font-weight:500}
+#pause svg{width:18px;height:18px}
+.wrap{position:relative;width:var(--b);height:var(--b);container-type:inline-size}
+#board{display:grid;width:100%;height:100%;gap:0}
+#board .tl{border-top-left-radius:11px}#board .tr{border-top-right-radius:11px}#board .bl{border-bottom-left-radius:11px}#board .br{border-bottom-right-radius:11px}
+#board button{position:relative;display:grid;place-items:center;font-weight:500;font-size:calc(100cqw/var(--n)*.6);line-height:1;background:var(--sheet);border:solid var(--thin);border-width:0 1px 1px 0;box-shadow:0 0 0 .5px var(--thin);user-select:none;-webkit-user-select:none}
+#board .nr{border-right-width:0}#board .nb{border-bottom-width:0}
+#board .pen{color:var(--pen)}
+#board .peer{background:var(--peer)}#board .same{background:var(--same)}
+#board .sel,#board .goal{background:var(--mark);color:var(--onm)}#board .sel.pen{color:var(--penm)}#board .sel i{color:var(--onm)}
+#board .bad{color:var(--red);background:var(--redbg)}#board .bad.sel{background:var(--mark);color:#9c0c1e}
+#board .bad::after{content:"";position:absolute;left:24%;right:24%;bottom:9%;height:2.5px;border-radius:2px;background:currentColor}
+#board .tip{background:var(--same)}#board .tip i{color:var(--ink);font-weight:600}
+#board button:focus-visible{outline-offset:-3px;outline-color:var(--pen)}
+#board i{position:absolute;inset:4%;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;font:500 calc(100cqw/var(--n)*.285)/1 Onest,sans-serif;color:var(--soft)}
+#board i.big{inset:2%;font-size:calc(100cqw/var(--n)*.32)}
+#board i s{color:var(--red);font-weight:600;text-decoration-thickness:1.5px}
+#board i .hl{color:var(--onm);font-weight:600;background:var(--mark);border-radius:4px;padding:0 1.5px}
+#board .wave{animation:w .6s var(--w,0ms) both}
+#board .oops{animation:o .35s;z-index:1}@keyframes o{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@keyframes w{40%{background:var(--mark)}}
+#cover{position:absolute;inset:0;border-radius:14px;background:var(--peer);display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:20px;width:100%;height:100%}
+#cover strong{font:600 26px/1.1 Unbounded,sans-serif}#cover span{color:var(--soft)}
+#cover[hidden]{display:none}
+</style>
+<div class="card">
+<div class="info"><b id="level"></b><span id="miss" role="status"></span><button id="pause" aria-label="Пауза"><span id="time">0:00</span><svg class="ic" viewBox="0 0 24 24"><path id="picon" d="M8 5v14M16 5v14"/></svg></button></div>
+<div class="wrap"><div id="board" role="group" aria-label="Поле судоку"></div><button id="cover" hidden><strong id="ctitle">Пауза</strong><span id="ctext"></span></button></div>
+</div>
+<style>
+.panel{position:relative;display:grid;gap:6px;align-content:start}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tools button{height:52px;border-radius:14px;display:grid;place-content:center;justify-items:center;gap:2px;font-size:13px;font-weight:500;color:var(--og)}
+.tools button:disabled{opacity:.42;cursor:default}
+#pad{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--thin);border-radius:14px;overflow:hidden}
+#pad.six{grid-template-columns:repeat(4,1fr)}
+#pad button{position:relative;height:56px;background:var(--sheet);color:var(--pen);font-weight:500;font-size:28px;line-height:1;display:grid;place-items:center}
+#pad.six{background:var(--sheet)}#pad.six button{box-shadow:0 0 0 1px var(--thin)}#pad button:focus-visible{outline-offset:-3px;outline-color:var(--pen)}
+#pad button small{position:absolute;right:8px;top:7px;font:500 13px/1 Onest,sans-serif;color:var(--soft)}
+#pad .out{color:light-dark(#a9b39d,#66735a)}
+.tools [aria-pressed=true],#pad [aria-pressed=true]{background:var(--mark);color:var(--onm)}#pad [aria-pressed=true] small{color:var(--onm)}
+#pad.note button:not(#erase,[aria-pressed=true]){background:var(--same)}
+#pad button:active{background:var(--mark)}.tools button:active:not(:disabled){background:rgb(255 255 255/.12)}
+.tools [aria-pressed=true]:active:not(:disabled){background:var(--mark)}
+#hint{position:absolute;inset:0;background:var(--sheet);border-radius:18px;padding:12px 16px;display:flex;flex-direction:column;gap:8px;min-height:100%;height:max-content}
+#hint[hidden]{display:none}
+#hint p{margin:0;flex:1;line-height:1.35;padding-right:30px}
+#hclose{position:absolute;right:2px;top:2px;width:44px;height:44px;display:grid;place-items:center}
+@media(max-width:374px){#hint{padding:9px 12px}#hint p{font-size:15px}#new{padding:0 13px}}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;background:var(--key);font-weight:600}
+.btn.main{background:var(--go);color:#fff}
+/* телефон боком */
+@media(min-width:660px) and (max-height:520px){
+main{--b:max(236px,100dvh - 124px);width:auto;max-width:calc(var(--b) + 364px);grid-template:minmax(48px,1fr) auto/var(--b) minmax(0,340px);gap:6px 24px;padding:6px 0 8px}
+header{grid-column:1/-1}.scene{--s:165px;top:-6px;bottom:-40px}.panel{align-self:end}}
+/* ширше вікно: поле посередині, цифри одним рядком під ним */
+@media(min-width:600px) and (min-height:521px){
+main{--b:min(100vw - 48px,max(300px,100dvh - 326px),640px)}
+.scene{--s:max(clamp(150px,30dvh,260px),19.4vw);bottom:calc(var(--s)*-.17)}
+#pad{grid-template-columns:repeat(10,1fr)}#pad.six{grid-template-columns:repeat(7,1fr)}
+#pad button{height:64px;font-size:30px}#pad button small{right:6px;top:6px}
+.tools{width:min(100%,420px);margin:0 auto}.info{font-size:16px}
+.fields{display:block}}
+@media(hover:hover){#board button:not(.sel,.goal,.bad,.same):hover{background:var(--same)}#pad button:not([aria-pressed=true]):hover{background:var(--same)}.tools button:not(:disabled,[aria-pressed=true]):hover{background:rgb(255 255 255/.1)}}
+</style>
+<section class="panel" aria-label="Керування">
+<div class="tools">
+<button id="undo"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/></svg>Скасувати</button>
+<button id="note" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m4 20 1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></svg>Нотатки</button>
+<button id="help"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.500 15A6.500 6.500 0 1 1 15.500 15c-.4.6-.5 1.500-.5 3H9c0-1.500-.1-2.400-.5-3z"/></svg>Підказка</button>
+</div>
+<div id="pad"></div>
+<div id="hint" hidden role="status"><p id="htext"></p><div class="row"><button class="btn main" id="hnext"></button><button class="btn" id="hput">Вписати</button></div><button id="hclose" aria-label="Закрити підказку"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+</section>
+</main>
+<style>
+dialog{border:0;border-radius:22px;padding:20px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--sheet);color:var(--ink)}
+dialog::backdrop{background:rgb(14 22 10/.62)}
+dialog h2{font-size:24px;margin:0 0 14px}
+dialog p{margin:0 0 12px}
+#levels{margin:0 -8px 10px}
+#levels button{width:100%;min-height:58px;padding:7px 10px 7px 8px;border-radius:14px;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px;text-align:left}
+#levels button:hover{background:var(--peer)}
+#levels svg{width:52px;height:42px;border-radius:10px;display:block}
+#levels b{display:block;color:var(--ink);font-weight:600}#levels span{font-size:14px;color:var(--soft);line-height:1.3}
+#levels span:last-child{text-align:right}
+#levels .back{background:var(--same)}#levels .back span{color:var(--ink)}#levels .back:hover{background:var(--same)}
+#warn{font-size:15px;color:var(--soft)}
+label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;border-bottom:1px solid var(--thin)}
+label input{appearance:none;width:46px;height:28px;border-radius:14px;background:light-dark(#8f9b84,#5d6b52);position:relative;flex:none;margin:0;cursor:pointer}
+label input::before{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;left:3px;top:3px;transition:left .15s}
+label input:checked{background:var(--go)}label input:checked::before{left:21px}
+#menu .row{margin:14px 0}#menu .row .btn{flex:1;padding:4px 8px;font-size:15px}
+@media(hover:none){.kb{display:none}}
+#menu h3{font-size:17px;font-weight:600;margin:0 0 4px}
+#win{text-align:center;padding:0 20px 20px;overflow-x:hidden}
+#grade{position:relative;height:178px;margin:0 -20px 18px;overflow:hidden;background:linear-gradient(var(--day1),var(--day2))}
+#grade svg{position:absolute;left:0;bottom:-34px;width:100%;height:150px}
+#mark{position:absolute;left:calc(50% - 48px);top:18px;width:96px;height:96px;border-radius:50%;background:#fff3cf;color:#1b2418;display:grid;place-items:center;font:600 38px/1 Unbounded,sans-serif;box-shadow:0 0 0 14px rgb(255 243 207/.35);animation:up .9s cubic-bezier(.2,.8,.3,1) both}
+@keyframes up{from{transform:translateY(130px)}}
+#win{position:fixed}#wx{position:absolute;right:8px;top:8px;width:44px;height:44px;display:grid;place-items:center;color:var(--title)}#win .row{justify-content:center}
+#win dl{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 18px;gap:8px}#win dt{font-size:14px;color:var(--soft)}#win dd{margin:0;font-size:22px;font-weight:600}
+</style>
+<dialog id="pick" aria-labelledby="t1"><h2 id="t1">Нова гра</h2><div id="levels"></div><p id="warn"></p><button class="btn" data-close>Закрити</button></dialog>
+<dialog id="menu" aria-labelledby="t2"><h2 id="t2">Налаштування</h2>
+<label for="o-err">Показувати помилки одразу<input type="checkbox" id="o-err"></label>
+<label for="o-same">Підсвічувати однакові цифри<input type="checkbox" id="o-same"></label>
+<label for="o-auto">Прибирати зайві нотатки після ходу<input type="checkbox" id="o-auto"></label>
+<label for="o-dig">Спершу цифра, потім клітинка<input type="checkbox" id="o-dig"></label>
+<div class="row"><button class="btn" id="fill">Заповнити нотатки</button><button class="btn" id="again">Почати спочатку</button></div>
+<h3>Правила</h3>
+<p>У кожному рядку, стовпці та блоці 3×3 (у міні – 3×2) кожна цифра стоїть рівно один раз. Кожне завдання має один розв’язок, і його можна знайти логікою, без вгадування.</p>
+<p>Оцінка починається з 12 балів, кожна помилка чи підказка знімає один, але нижче 6 не буває. Рекорд зараховується лише без підказок і з першої спроби, а кожна помилка додає до часу 30 секунд.</p>
+<p class="kb">З клавіатури: стрілки, цифри, N – нотатки, H – підказка, Ctrl+Z – скасувати хід.</p>
+<button class="btn main" data-close>Готово</button></dialog>
+<dialog id="win" aria-labelledby="t3"><div id="grade"><span id="mark"></span><svg aria-hidden="true"><use href="#ridge"/></svg></div>
+<h2 id="t3">Розв’язано!</h2><p id="wtext"></p><dl><div><dt>Час</dt><dd id="w1"></dd></div><div><dt>Помилки</dt><dd id="w2"></dd></div><div><dt>Підказки</dt><dd id="w3"></dd></div></dl>
+<div class="row"><button class="btn main" id="next">Ще одне</button><button class="btn" id="up" hidden></button></div><button id="wx" data-close aria-label="Закрити й подивитися на поле"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></dialog>
+
+<script id="engine">
+// ===== Рушій: геометрія, логічний розв'язувач, генератор. Без DOM =====
+const GEO={};
+function geo(n){
+  if(GEO[n])return GEO[n];
+  const R=n/3,C=3,units=[],N=[...Array(n).keys()];
+  for(const r of N)units.push(N.map(c=>r*n+c));
+  for(const c of N)units.push(N.map(r=>r*n+c));
+  for(const b of N){const r0=Math.floor(b/(n/C))*R,c0=b%(n/C)*C;units.push(N.map(k=>(r0+Math.floor(k/C))*n+c0+k%C))}
+  const of=Array.from({length:n*n},(_,i)=>units.flatMap((u,k)=>u.includes(i)?[k]:[]));
+  const peers=of.map((us,i)=>[...new Set(us.flatMap(u=>units[u]))].filter(j=>j!==i));
+  return GEO[n]={n,R,C,units,of,peers,all:(1<<n)-1};
+}
+const bits=m=>{const o=[];for(let d=1;m;d++,m>>=1)if(m&1)o.push(d);return o};
+const pop=m=>{let c=0;while(m){m&=m-1;c++}return c};
+const cands=(g,v)=>v.map((x,i)=>{if(x)return 0;let m=g.all;for(const p of g.peers[i])if(v[p])m&=~(1<<v[p]-1);return m});
+function combos(a,k){if(!k)return[[]];return a.flatMap((x,i)=>combos(a.slice(i+1),k-1).map(r=>[x,...r]))}
+function put(g,v,c,i,d){v[i]=d;c[i]=0;for(const p of g.peers[i])c[p]&=~(1<<d-1)}
+
+// Один логічний крок. Рівні: 1 – єдине місце, 2 – єдина цифра, 3 – блок/лінія і пари, 4 – трійки, X-Wing, XY-Wing
+function step(g,v,c,max){
+  const {n,units,of,peers}=g,order=[...units.keys()].sort((a,b)=>(b>=2*n)-(a>=2*n)||a-b);
+  for(const u of order)for(let d=1;d<=n;d++){
+    const b=1<<d-1;let at=-1,k=0;for(const i of units[u])if(c[i]&b){at=i;if(++k>1)break}
+    if(k===1)return{lv:1,tech:'hidden',i:at,d,u,cells:units[u],last:units[u].filter(i=>c[i]).length===1};
+  }
+  if(max<2)return null;
+  for(let i=0;i<c.length;i++)if(c[i]&&!(c[i]&c[i]-1))return{lv:2,tech:'naked',i,d:bits(c[i])[0],cells:[]};
+  if(max<3)return null;
+  const cut=(lv,tech,where,mask,cells,extra)=>{const el=where.filter(i=>c[i]&mask);return el.length?{lv,tech,el,mask,cells,...extra}:null};
+  let s;
+  for(let u=0;u<3*n;u++)for(let d=1;d<=n;d++){
+    const b=1<<d-1,p=units[u].filter(i=>c[i]&b);if(p.length<2||p.length>3)continue;
+    for(const w of of[p[0]])if(w!==u&&(u>=2*n||w>=2*n)&&p.every(i=>of[i].includes(w)))
+      if(s=cut(3,'locked',units[w].filter(i=>!p.includes(i)),b,p,{u,w,ds:[d]}))return s;
+  }
+  const set=(k,lv)=>{for(let u=0;u<3*n;u++){
+    const open=units[u].filter(i=>c[i]);if(open.length<=k)continue;
+    for(const q of combos(open.filter(i=>pop(c[i])<=k),k)){const m=q.reduce((a,i)=>a|c[i],0);
+      if(pop(m)===k&&(s=cut(lv,'set',open.filter(i=>!q.includes(i)),m,q,{u,ds:bits(m)})))return s}
+    if(k===2){const pos=[];for(let d=1;d<=n;d++){const p=open.filter(i=>c[i]>>d-1&1);if(p.length===2)pos.push([d,p])}
+      for(const [x,y] of combos(pos,2))if(x[1].join()===y[1].join()){const keep=1<<x[0]-1|1<<y[0]-1;
+        if(s=cut(3,'hpair',x[1],g.all&~keep,x[1],{u,ds:[x[0],y[0]]}))return s}}
+  }};
+  if(set(2,3))return s;
+  if(max<4)return null;
+  if(set(3,4))return s;
+  for(let d=1;d<=n;d++)for(const [A,B] of [[0,n],[n,0]]){
+    const b=1<<d-1,L=[];for(let k=0;k<n;k++){const p=[];units[A+k].forEach((i,j)=>{if(c[i]&b)p.push(j)});if(p.length===2)L.push([k,p])}
+    for(const [x,y] of combos(L,2))if(x[1].join()===y[1].join()){
+      const cells=[x,y].flatMap(l=>l[1].map(j=>units[A+l[0]][j]));
+      if(s=cut(4,'xwing',x[1].flatMap(j=>units[B+j]).filter(i=>!cells.includes(i)),b,cells,{A,ds:[d]}))return s}
+  }
+  for(let i=0;i<c.length;i++)if(pop(c[i])===2){const w=peers[i].filter(j=>pop(c[j])===2&&pop(c[j]&c[i])===1);
+    for(const [a,b] of combos(w,2)){const z=c[a]&c[b]&~c[i];if(z&&(c[a]&c[i])!==(c[b]&c[i])&&(s=cut(4,'xywing',peers[a].filter(j=>j!==i&&peers[b].includes(j)),z,[i,a,b],{ds:bits(z)})))return s}}
+  return null;
+}
+function apply(g,v,c,s){if(s.i!==undefined)put(g,v,c,s.i,s.d);else for(const i of s.el)c[i]&=~s.mask}
+function rate(g,puz,max){const v=puz.slice(),c=cands(g,v);let lv=0,s;while(s=step(g,v,c,max)){lv=Math.max(lv,s.lv);apply(g,v,c,s)}return v.every(Boolean)?lv:0}
+
+// Скільки разів прямих ходів немає і треба щось викреслювати
+function wallsOf(g,puz){const v=puz.slice(),c=cands(g,v);let w=0,stuck=false,s;while(s=step(g,v,c,4)){if(s.el){if(!stuck)w++;stuck=true}else stuck=false;apply(g,v,c,s)}return w}
+const rngOf=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuf=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function full(g,r){const v=Array(g.n*g.n).fill(0);
+  (function go(){let best=-1,bm=0,bk=99;for(let i=0;i<v.length;i++)if(!v[i]){let m=g.all;for(const p of g.peers[i])if(v[p])m&=~(1<<v[p]-1);const k=pop(m);if(k<bk){bk=k;best=i;bm=m;if(k<2)break}}
+    if(best<0)return true;for(const d of shuf(bits(bm),r)){v[best]=d;if(go())return true}v[best]=0;return false})();return v}
+const LEVELS={
+  mini:{name:'Міні 6×6',about:'Швидка розминка',n:6,max:2,min:1,clues:14},
+  easy:{name:'Легко',about:'Багато підказаних цифр',n:9,max:1,min:1,clues:38},
+  mid:{name:'Середньо',about:'Треба придивлятися',n:9,max:2,min:2,clues:29},
+  hard:{name:'Складно',about:'Знадобляться нотатки',n:9,max:3,min:3,walls:2,tries:120,clues:24},
+  pro:{name:'Експерт',about:'Трійки, X-Wing, XY-Wing',n:9,max:4,min:4,walls:3,tries:260,clues:22}};
+// Одна спроба: знімаємо цифри, поки завдання розв'язується логікою потрібного рівня (отже, розв'язок єдиний)
+function attempt(L,r){const g=geo(L.n),sol=full(g,r),p=sol.slice(),N=p.length;let k=N;
+  for(const i of shuf([...Array(Math.ceil(N/2)).keys()],r)){const j=N-1-i,q=i===j?1:2;if(k-q<L.clues)continue;
+    const a=p[i],b=p[j];p[i]=p[j]=0;if(rate(g,p,L.max))k-=q;else{p[i]=a;p[j]=b}}
+  const lv=rate(g,p,L.max);return{puz:p,sol,lv,walls:L.walls&&lv>=L.min?wallsOf(g,p):0}}
+const fits=(L,a)=>a.lv>=L.min&&a.walls>=(L.walls||0),better=(a,b)=>!b||a.lv>b.lv||a.lv===b.lv&&a.walls>b.walls;
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='sudoku-v1',store={get(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}},set(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch{}}};
+const fmt=t=>{const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`};
+const ORDER=['mini','easy','mid','hard','pro'],WEEK=['hard','easy','easy','mid','mid','mid','hard']; // неділя … субота
+const num=d=>d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate(),dayBefore=k=>num(new Date(Math.floor(k/1e4),Math.floor(k/100)%100-1,k%100-1));
+const days=n=>{const a=n%10,b=n%100;return`${n} ${a===1&&b!==11?'день':a>1&&a<5&&(b<12||b>14)?'дні':'днів'}`};
+const today=()=>{const d=new Date();return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()};
+let S=null,opt={err:true,same:true,auto:true,dig:false},stats={},prev=null,brush=0,sel=-1,note=false,paused=false,busy=false,H=null,cells=[],job=0;
+
+const slim=s=>s&&{...s,hist:s.hist.slice(-40),redo:[]},state=()=>({S:slim(S),prev:slim(prev),opt,stats}),save=()=>store.set(state());
+const live=s=>s&&!s.done&&s.hist.length>0;
+const wrong=i=>S.val[i]&&S.val[i]!==S.sol[i];
+const charge=l=>{S.ch=S.ch||[];for(const i of l){const k=i*10+S.val[i];if(!S.ch.includes(k)){S.ch.push(k);S.mist++}}};
+const locked=()=>!S||S.done||paused||busy;
+
+function build(){
+  const g=geo(S.n),b=$('board');b.style.setProperty('--n',S.n);
+  b.style.gridTemplateColumns=Array(S.n/g.C).fill(`repeat(${g.C},minmax(0,1fr))`).join(' 6px ');b.style.gridTemplateRows=Array(S.n/g.R).fill(`repeat(${g.R},minmax(0,1fr))`).join(' 6px ');
+  b.innerHTML=S.val.map((_,i)=>`<button data-i="${i}"></button>`).join('');
+  cells=[...b.children];
+  cells.forEach((el,i)=>{const r=Math.floor(i/S.n),c=i%S.n;el.style.gridArea=`${r+1+Math.floor(r/g.R)}/${c+1+Math.floor(c/g.C)}`;el.base=[c%g.C===g.C-1?'nr':'',r%g.R===g.R-1?'nb':'',(r%g.R?r%g.R===g.R-1?'b':'':'t')+(c%g.C?c%g.C===g.C-1?'r':'':'l')].filter(Boolean)});
+  const p=$('pad');p.className=S.n===6?'six':'';
+  p.innerHTML=Array.from({length:S.n},(_,k)=>`<button data-d="${k+1}"><span>${k+1}</span><small></small></button>`).join('')+'<button id="erase" aria-label="Стерти"><svg viewBox="0 0 24 24" style="width:28px;height:28px"><path d="m9 19-5-5L14 4l6 6-9 9zM9 9l6 6M9 19h11"/></svg></button>';
+}
+function draw(){
+  if(!S)return;
+  const open=S.puz.filter(x=>!x).length,left0=S.val.filter((x,i)=>x!==S.sol[i]).length;document.documentElement.style.setProperty('--p',opt.err?(1-left0/open).toFixed(3):(1-S.val.filter(x=>!x).length/open).toFixed(3));
+  const g=geo(S.n),hv=opt.dig&&brush?brush:sel>=0?S.val[sel]:0,tip=H&&H.steps[H.k];
+  cells.forEach((el,i)=>{
+    const v=S.val[i],cl=el.base.slice(),bad=wrong(i)&&(opt.err||(S.bad||[]).includes(i));
+    if(v&&!S.puz[i])cl.push('pen');
+    if(tip&&H.peek){if(tip.tech==='naked'?i===tip.i:tip.cells.includes(i))cl.push('tip')}
+    else if(tip){if(tip.i===i)cl.push('goal');else if(tip.tech==='hidden'){if(v===tip.d)cl.push('same');else if(tip.cells.includes(i))cl.push('peer')}else if(tip.cells.includes(i))cl.push('tip')}
+    else if(!S.done){if(i===sel)cl.push('sel');else if(opt.same&&hv&&v===hv)cl.push('same');else if(sel>=0&&g.peers[sel].includes(i))cl.push('peer')}
+    if(bad)cl.push('bad');
+    for(const k of ['wave','oops'])if(el.classList.contains(k))cl.push(k);
+    el.className=cl.join(' ');
+    let cut=0,m=v?0:S.notes[i];
+    if(tip&&!H.peek&&!v){m=0;if(tip.el){const sn=tip.snap[i];cut=tip.el.includes(i)?tip.mask&sn:0;m=cut|(tip.cells.includes(i)?sn&(['locked','xwing'].includes(tip.tech)?tip.mask:-1):0)}}
+    const ms=bits(m);
+    el.innerHTML=v||(ms.length?`<i${tip?' class="big"':''}>${Array.from({length:S.n},(_,k)=>!ms.includes(k+1)?'<span></span>':cut>>k&1?`<s>${k+1}</s>`:`<span${opt.same&&!tip&&hv===k+1?' class="hl"':''}>${k+1}</span>`).join('')}</i>`:'');
+    el.tabIndex=i===(sel<0?0:sel)?0:-1;el.setAttribute('aria-pressed',i===sel);
+    el.setAttribute('aria-label',`Рядок ${Math.floor(i/S.n)+1}, стовпець ${i%S.n+1}, ${v?v+(bad?', помилка':S.puz[i]?', задана':''):ms.length?'нотатки '+ms.join(' '):'порожня'}`);
+  });
+  for(const b of $('pad').querySelectorAll('[data-d]')){const d=+b.dataset.d,left=S.n-S.val.filter(x=>x===d).length;
+    b.querySelector('small').textContent=left>0?left:'';b.classList.toggle('out',left<=0);b.disabled=opt.err&&S.val.filter((x,i)=>x===d&&x===S.sol[i]).length===S.n;b.setAttribute('aria-pressed',opt.dig&&brush===d);b.setAttribute('aria-label',`${d}, лишилось ${Math.max(0,left)}`)}
+  $('pad').classList.toggle('note',note);$('note').setAttribute('aria-pressed',note);
+  $('undo').disabled=!S.hist.length||S.done;$('help').disabled=S.done;
+  $('level').textContent=S.day?'Судоку дня':LEVELS[S.lv].name;
+  $('miss').textContent=opt.err?`Помилки: ${S.mist}`:'';
+  $('time').textContent=fmt(S.t);
+  $('hint').hidden=!H;
+  $('picon').setAttribute('d',paused?'M8 5l11 7-11 7z':'M8 5v14M16 5v14');$('pause').setAttribute('aria-label',paused?'Продовжити':'Пауза');
+  const c=$('cover');c.hidden=!(paused||busy);$('ctitle').textContent=busy?'Складаю…':'Пауза';$('ctext').textContent=busy?'Підбираю завдання з одним розв’язком':'Торкнись, щоб продовжити';
+}
+const remember=()=>{S.hist.push([S.val.slice(),S.notes.slice()]);if(S.hist.length>300)S.hist.shift();S.redo=[]};
+function wave(list,from){const n=S.n,at=i=>[Math.floor(i/n),i%n],[r,c]=at(from);
+  for(const i of list){const [a,b]=at(i),el=cells[i];el.classList.remove('wave');void el.offsetWidth;el.style.setProperty('--w',(Math.abs(a-r)+Math.abs(b-c))*45+'ms');el.classList.add('wave');setTimeout(()=>el.classList.remove('wave'),1500)}}
+
+function enter(d,asHint){
+  if(locked()||sel<0||S.puz[sel])return;
+  const g=geo(S.n),i=sel,b=1<<d-1;let oops=false;
+  if(note&&!asHint){if(S.val[i])return;remember();S.notes[i]^=b}
+  else{
+    if(S.val[i]===S.sol[i]&&S.val[i]===d&&opt.err)return;
+    remember();S.bad=(S.bad||[]).filter(k=>k!==i);
+    if(S.val[i]===d&&!asHint)S.val[i]=0;
+    else{
+      S.val[i]=d;S.notes[i]=0;
+      if(d!==S.sol[i]&&opt.err){charge([i]);oops=true}
+      if(opt.auto&&(d===S.sol[i]||!opt.err))for(const p of g.peers[i])S.notes[p]&=~b;
+      if(S.val.every(Boolean))return finish(i);
+      if(d===S.sol[i]&&opt.err){const done=g.of[i].filter(u=>g.units[u].every(j=>S.val[j]===S.sol[j]));if(done.length)wave([...new Set(done.flatMap(u=>g.units[u]))],i)}
+    }
+  }
+  save();draw();if(oops){const el=cells[i];el.classList.add('oops');setTimeout(()=>el.classList.remove('oops'),400)}
+}
+function erase(){if(locked()||sel<0||S.puz[sel]||!(S.val[sel]||S.notes[sel]))return;remember();S.val[sel]=0;S.notes[sel]=0;save();draw()}
+function travel(a,b){if(locked()||!S[a].length)return;H=null;S[b].push([S.val.slice(),S.notes.slice()]);[S.val,S.notes]=S[a].pop();save();draw()}
+
+function finish(i){
+  const bad=S.val.filter((_,k)=>wrong(k)).length;
+  if(bad){S.bad=S.val.flatMap((_,k)=>wrong(k)?[k]:[]);charge(S.bad);save();H={msg:`Поле заповнене, але не все сходиться. Клітинок із помилкою: ${bad}, вони позначені червоним.`,steps:[],k:0};showHint();return}
+  S.done=true;sel=-1;H=null;
+  const k=S.day?'day':S.lv,st=stats[k]||(stats[k]={n:0,best:0}),score=S.t+30*S.mist,fair=!S.day&&!S.hints&&!S.again,rec=fair&&(!st.best||score<st.best);
+  if(!S.again)st.n++;if(rec)st.best=score;
+  if(S.day&&st.last!==S.day){st.streak=st.last===dayBefore(S.day)?(st.streak||1)+1:1;st.last=S.day}
+  save();draw();wave(cells.keys(),i);
+  const gr=Math.max(6,12-S.mist-S.hints);$('mark').textContent=gr;$('mark').setAttribute('aria-label',`Оцінка ${gr} з 12`);
+  const nx=ORDER[ORDER.indexOf(S.lv)+1],up=!S.day&&!S.again&&gr>=11&&nx;
+  $('wtext').textContent=S.day?`Судоку дня. Поспіль: ${days(st.streak)}`:LEVELS[S.lv].name+(S.again?'. Повторна спроба в рекорд не йде':S.hints?'. З підказками рекорд не зараховується':`. ${rec?'Новий рекорд':'Результат'}: ${fmt(score)}${S.mist?' (+30 с за кожну помилку)':''}${rec?'':`, рекорд ${fmt(st.best)}`}`);
+  $('up').hidden=!up;if(up){$('up').textContent=`Спробувати «${LEVELS[nx].name}»`;$('up').onclick=()=>{$('win').close();start(nx)}}
+  $('w1').textContent=fmt(S.t);$('w2').textContent=S.mist;$('w3').textContent=S.hints;
+  const me=S;setTimeout(()=>{if(S===me&&!document.querySelector('dialog[open]'))$('win').showModal()},1300);
+}
+
+// ===== Підказки: той самий розв'язувач пояснює свої кроки =====
+function say(s,prev){
+  const n=S.n,k=u=>u%n+1,isB=u=>u>=2*n,
+    loc=u=>u<n?`у рядку ${k(u)}`:u<2*n?`у стовпці ${k(u)}`:'у цьому блоці',gen=u=>u<n?`рядка ${k(u)}`:u<2*n?`стовпця ${k(u)}`:'цього блоку',ds=(s.ds||[]).join(', ').replace(/, (\d)$/,' і $1');
+  switch(s.tech){
+    case'hidden':return s.last?`${loc(s.u).replace('у','У')} лишилась одна порожня клітинка, і бракує саме ${s.d}.`:prev?`Після викреслень цифра ${s.d} ${loc(s.u)} може стояти лише у виділеній клітинці.`:`Цифра ${s.d} ${loc(s.u)} може стояти лише у виділеній клітинці: решту місць перекривають інші ${s.d}.`;
+    case'naked':return prev?`Після цього в клітинці лишається тільки ${s.d}.`:`Решта цифр уже є в рядку, стовпці або блоці цієї клітинки. Лишається ${s.d}.`;
+    case'locked':return`Цифра ${ds} ${loc(s.u)} можлива лише у виділених клітинках. Вони всі ${isB(s.w)?'в одному блоці':loc(s.w)}, тож решту ${ds} там викреслюємо.`;
+    case'set':return`Виділені клітинки ${loc(s.u)} ділять між собою ${ds}. З решти клітинок ${gen(s.u)} ці цифри викреслюємо.`;
+    case'hpair':return`Цифри ${ds} ${loc(s.u)} можливі лише у двох виділених клітинках. Інші варіанти в них зайві.`;
+    case'xwing':return`X-Wing: цифра ${ds} у двох ${s.A?'стовпцях':'рядках'} має однакові два місця. З решти цих ${s.A?'рядків':'стовпців'} її викреслюємо.`;
+    case'xywing':return`XY-Wing: хоч би як заповнились виділені клітинки, в одній із них буде ${ds}. Де перетинаються їхні лінії, ${ds} викреслюємо.`;
+  }
+}
+function hint(){
+  if(locked())return;
+  const g=geo(S.n),bad=S.val.findIndex((_,i)=>wrong(i));const key=S.val.join(''),peek=S.hk!==key;if(peek){S.hints++;S.hk=key}
+  if(bad>=0){sel=bad;S.bad=[...(S.bad||[]),bad];H={msg:`Тут помилка: ${S.val[bad]} не підходить. Зітри її та спробуй ще раз.`,steps:[],k:0}}
+  else{const v=S.val.slice(),c=cands(g,v),steps=[];let s;
+    while(s=step(g,v,c,4)){s.snap=c.slice();steps.push(s);if(s.i!==undefined)break;apply(g,v,c,s)}
+    if(!s){const i=S.val.indexOf(0);steps.length=0;steps.push({tech:'x',i,d:S.sol[i],cells:[]})}
+    H={steps,k:0,peek:peek&&steps[0].tech!=='x'}}
+  save();showHint();
+}
+function look(s){
+  const n=S.n,u=s.u,at=u<n?`рядка ${u%n+1}`:u<2*n?`стовпця ${u%n+1}`:'цього блоку';
+  return{hidden:`Придивись до ${at}: одна з цифр має тут лише одне місце.`,naked:'Придивись до виділеної клітинки: для неї лишилась одна цифра.',
+    locked:'Прямих ходів зараз немає. Подивись, яка цифра можлива у виділених клітинках і що це означає для сусідів.',
+    set:`Прямих ходів зараз немає. У виділених клітинках ховається ${s.cells.length===2?'пара':'трійка'}.`,hpair:'Прямих ходів зараз немає. У виділених клітинках ховається прихована пара.',
+    xwing:'Прямих ходів зараз немає. Виділені клітинки утворюють X-Wing.',xywing:'Прямих ходів зараз немає. Виділені клітинки утворюють XY-Wing.'}[s.tech];
+}
+function showHint(){
+  const s=H.steps[H.k],last=H.k>=H.steps.length-1;
+  if(H.peek){$('htext').textContent=look(s);$('hnext').hidden=false;$('hnext').textContent='Пояснити';$('hput').hidden=true;if(s.tech==='naked')sel=s.i;else sel=-1;draw();return}
+  $('htext').textContent=s?(s.tech==='x'?`Тут стоїть ${s.d}.`:say(s,H.k>0)):H.msg;
+  $('hnext').hidden=!s||last;$('hnext').textContent=`Далі (${H.k+1} з ${H.steps.length})`;$('hput').hidden=!s;$('hput').classList.toggle('main',last);
+  if(s&&s.i!==undefined)sel=s.i;draw();
+}
+$('hnext').onclick=()=>{if(H.peek)H.peek=false;else H.k++;showHint()};
+$('hclose').onclick=()=>{H=null;draw()};
+$('hput').onclick=()=>{const s=H.steps.at(-1);H=null;sel=s.i;enter(s.d,true)};
+
+// ===== Нова гра =====
+async function start(lv,day){
+  const id=++job,L=LEVELS[lv],r=rngOf(day||Math.floor(Math.random()*2**31));busy=true;paused=false;H=null;draw();
+  let best=null;const t0=Date.now();
+  for(let k=0;k<(L.tries||40);k++){
+    if(!day&&best&&best.lv>=L.min&&Date.now()-t0>3500)break;
+    await new Promise(f=>setTimeout(f));if(id!==job)return;
+    const a=attempt(L,r);if(better(a,best))best=a;if(fits(L,best))break;
+  }
+  if(live(S))prev=S;
+  S={lv,day:day||0,again:!!day&&stats.day?.last===day,n:L.n,puz:best.puz,sol:best.sol,val:best.puz.slice(),notes:best.puz.map(()=>0),t:0,mist:0,hints:0,hist:[],redo:[],done:false,bad:[]};
+  busy=false;brush=0;note=false;sel=S.val.indexOf(0);build();save();draw();
+}
+const PEAK={mini:9,easy:15,mid:21,hard:27,pro:34};
+const icon=k=>{const h=PEAK[k]||12,y=42-h,s=k==='pro'||k==='hard';return`<svg viewBox="0 0 52 42" aria-hidden="true"><path fill="var(--day2)" d="M0 0h52v42H0z"/>${k==='day'||k==='back'?`<circle cx="26" cy="${k==='day'?20:27}" r="10" fill="#f5bd55"/><path fill="var(--near)" d="M0 33c12-6 20 1 30-2s14-4 22-1v12H0z"/>`:`<path fill="var(--mid)" d="M0 42V36C8 34 10 ${y+h*.45} 18 ${y+h*.3}S24 ${y} 28 ${y}s7 ${h*.3} 11 ${h*.5} 6 ${h*.3} 13 ${h*.35}V42z"/>${s?`<path fill="#fff" d="M20.500 ${y+h*.2}C23 ${y+h*.1} 25 ${y} 28 ${y}s5 ${h*.12} 7 ${h*.25}l-4-1-3 3-3-3z"/>`:''}<path fill="var(--ground)" d="M0 38c14-5 30 2 52-2v6H0z"/>`}</svg>`};
+function openPick(){
+  const row=(k,name,about)=>{const s=stats[k];return`<button data-k="${k}">${icon(k)}<span><b>${name}</b>${about}</span><span>${!s?'':k==='day'?(s.last>=dayBefore(today())?`Поспіль:<br>${days(s.streak||1)}`:`Розв’язано: ${s.n}`):`${s.best?`Рекорд ${fmt(s.best)}<br>`:''}Розв’язано: ${s.n}`}</span></button>`};
+  const t=new Date().toLocaleDateString('uk-UA',{day:'numeric',month:'long'});
+  const pc=s=>{const e=s.puz.filter(x=>!x).length;return`${s.day?'Судоку дня':LEVELS[s.lv].name}, ${Math.round(100*(1-s.val.filter(x=>!x).length/e))} %`};
+  $('levels').innerHTML=(prev?`<button data-k="back" class="back">${icon('back')}<span><b>Повернутися до відкладеної</b>${pc(prev)}</span><span>${fmt(prev.t)}</span></button>`:'')+row('day','Судоку дня',`${t}, ${stats.day?.last===today()?'уже розв’язано':LEVELS[WEEK[new Date().getDay()]].name.toLowerCase()}`)+Object.entries(LEVELS).map(([k,l])=>row(k,l.name,l.about)).join('');
+  const go=live(S);$('warn').hidden=!go;$('warn').textContent=prev?'Поточна гра стане відкладеною замість попередньої.':'Поточна гра відкладеться, до неї можна буде повернутися.';
+  $('pick').showModal();
+}
+$('new').onclick=openPick;
+$('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('pick').close();const k=b.dataset.k,t=today(),day=k==='day';
+  if(day&&S?.day===t&&!S.done)return;
+  if(k==='back'||day&&prev?.day===t){job++;busy=paused=note=false;H=null;brush=0;const o=S;S=prev;prev=live(o)?o:null;sel=S.val.indexOf(0);build();save();draw();return}
+  day?start(WEEK[new Date().getDay()],t):start(k)};
+$('next').onclick=()=>{$('win').close();start(S.lv)};
+$('more').onclick=()=>{for(const k in opt)$('o-'+k).checked=opt[k];$('menu').showModal()};
+for(const k in opt)$('o-'+k).onchange=e=>{opt[k]=e.target.checked;if(k==='err'&&opt.err&&S&&!S.done)charge(S.val.flatMap((_,i)=>wrong(i)?[i]:[]));save();draw()};
+$('fill').onclick=()=>{$('menu').close();if(locked())return;remember();const c=cands(geo(S.n),S.val);S.notes=c;save();draw()};
+$('again').onclick=()=>{$('menu').close();if(!S||busy)return;Object.assign(S,{again:S.again||S.done||live(S),hk:'',bad:[],ch:[],val:S.puz.slice(),notes:S.puz.map(()=>0),t:0,mist:0,hints:0,hist:[],redo:[],done:false});paused=false;H=null;sel=S.val.indexOf(0);save();draw()};
+for(const d of document.querySelectorAll('dialog'))d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()};
+
+// ===== Керування =====
+$('board').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||locked())return;H=null;sel=+b.dataset.i;
+  if(opt.dig&&brush&&!S.puz[sel]&&(!S.val[sel]||S.val[sel]===brush))enter(brush);draw()};
+$('pad').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='erase')return erase();const d=+b.dataset.d;if(opt.dig&&!locked()){brush=brush===d?0:d;draw()}else enter(d)};
+$('undo').onclick=()=>travel('hist','redo');
+$('note').onclick=()=>{if(locked())return;note=!note;draw()};$('help').onclick=hint;
+const toggle=()=>{if(!S||S.done||busy)return;paused=!paused;save();draw()};
+$('pause').onclick=toggle;$('cover').onclick=()=>paused&&toggle();
+addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||!S)return;
+  const m={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key],n=S.n,mod=e.ctrlKey||e.metaKey;
+  if(mod&&e.code==='KeyZ'){e.preventDefault();return e.shiftKey?travel('redo','hist'):travel('hist','redo')}
+  if(mod&&e.code==='KeyY'){e.preventDefault();return travel('redo','hist')}
+  if(mod||e.altKey||locked())return;
+  if(m){e.preventDefault();H=null;const i=sel<0?0:sel;sel=(Math.floor(i/n)+m[0]+n)%n*n+(i%n+m[1]+n)%n;draw();cells[sel].focus()}
+  else if(/^[1-9]$/.test(e.key)&&+e.key<=n){H=null;enter(+e.key)}
+  else if(['Backspace','Delete','0'].includes(e.key)){e.preventDefault();H=null;erase()}
+  else if(e.code==='KeyN'){note=!note;draw()}else if(e.code==='KeyH')hint();else if(e.key==='Escape'){H=null;draw()}
+});
+setInterval(()=>{if(locked()||document.hidden||document.querySelector('dialog[open]'))return;S.t++;$('time').textContent=fmt(S.t);if(S.t%5===0)save()},1000);
+addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>document.hidden&&save());
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(state);
+const boot=d=>{const o=d?.S?d:store.get();Object.assign(opt,o.opt);stats=o.stats||{};prev=o.prev||null;
+  if(o.S?.sol&&o.S.val){S=o.S;sel=S.done?-1:S.val.indexOf(0);build();draw()}else start('easy')};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+<script>
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
