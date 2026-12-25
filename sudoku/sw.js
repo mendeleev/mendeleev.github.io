@@ -1,6 +1,6 @@
 // Service worker «Судоку»: гра працює офлайн.
 // VERSION – хеш вмісту гри. Зміни його разом із грою, щоб кеш оновився.
-const VERSION = "sudoku-fa790aaeb4";
+const VERSION = "sudoku-64bea39bf8";
 const ASSETS = [
   "./",
   "index.html",

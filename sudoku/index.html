@@ -22,6 +22,7 @@
 --pen:light-dark(#6233b0,#cdb6ff);--peer:light-dark(#edf3e1,#34432a);--same:light-dark(#e2d5fb,#4c3f6e);--mark:#bfa1f7;--onm:#1a1030;--penm:#43178c;
 --red:light-dark(#b91429,#ffa096);--redbg:light-dark(#ffe1dc,#542c27);--key:light-dark(#ebf1df,#374730);--go:light-dark(#6233b0,#7a4fd0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--H:100svh}
 *{box-sizing:border-box;min-width:0}
 html{height:100%;background:var(--ground)}
 body{margin:0;min-height:100%;color:var(--ink);font:16px/1.45 Onest,system-ui,sans-serif;overflow-x:clip;background:var(--ground)}
@@ -31,16 +32,21 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 svg.ic,.tools svg,#pad svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+// Видима висота. У встановленому застосунку на Android 100dvh буває більшою на висоту адресного рядка
+{const r=document.documentElement,fit=()=>{const v=Math.min(innerHeight,r.clientHeight||innerHeight);if(v>0)r.style.setProperty('--H',v+'px')};
+fit();addEventListener('resize',fit);addEventListener('pageshow',fit);addEventListener('load',()=>setTimeout(fit,300))}
+</script>
 </head>
 <body>
 <style>
-main{--b:min(100vw - 28px,max(244px,100dvh - 322px),600px);position:relative;isolation:isolate;width:var(--b);min-height:100dvh;margin:auto;padding:12px 0 14px;display:grid;grid-template-rows:minmax(64px,1fr) auto auto;gap:10px}
+main{--b:min(100vw - 28px,max(244px,var(--H) - 322px),600px);position:relative;isolation:isolate;width:var(--b);min-height:var(--H);margin:auto;padding:12px 0 14px;display:grid;grid-template-rows:minmax(64px,1fr) auto auto;gap:10px}
 header{position:relative;display:flex;align-items:flex-start;gap:8px}
 h1{font-size:clamp(20px,calc(var(--b)*.076),38px);margin:0 auto 0 4px;color:var(--title);line-height:44px}
 header button{height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center}
 #new{background:var(--go);color:#fff;padding:0 18px;font-weight:600;white-space:nowrap}
 #more{width:44px;background:var(--sheet)}
-.scene{--s:clamp(110px,45dvh - 150px,230px);--from:calc(var(--s)*.64 - 55px);position:absolute;z-index:-1;top:-12px;bottom:calc(var(--s)*-.25);left:50%;width:100vw;transform:translateX(-50%);overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2)) 0 0/100% 80% no-repeat var(--ground)}
+.scene{--s:clamp(110px,var(--H)*.45 - 150px,230px);--from:calc(var(--s)*.64 - 55px);position:absolute;z-index:-1;top:-12px;bottom:calc(var(--s)*-.25);left:50%;width:100vw;transform:translateX(-50%);overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2)) 0 0/100% 80% no-repeat var(--ground)}
 .scene::before{content:"";position:absolute;inset:0 0 20%;background:linear-gradient(var(--day1),var(--day2));opacity:var(--p);transition:opacity 1.2s}
 .fields{display:none;position:absolute;z-index:-2;left:50%;width:100vw;height:calc(var(--b) + 190px);bottom:0;transform:translateX(-50%);overflow:visible}
 .g2{fill:light-dark(#274929,#12190e)}.g3{fill:light-dark(#224124,#10160c)}
@@ -126,12 +132,12 @@ header button{height:44px;border-radius:22px;display:flex;align-items:center;jus
 .btn.main{background:var(--go);color:#fff}
 /* телефон боком */
 @media(min-width:660px) and (max-height:520px){
-main{--b:max(236px,100dvh - 124px);width:auto;max-width:calc(var(--b) + 364px);grid-template:minmax(48px,1fr) auto/var(--b) minmax(0,340px);gap:6px 24px;padding:6px 0 8px}
+main{--b:max(236px,var(--H) - 124px);width:auto;max-width:calc(var(--b) + 364px);grid-template:minmax(48px,1fr) auto/var(--b) minmax(0,340px);gap:6px 24px;padding:6px 0 8px}
 header{grid-column:1/-1}.scene{--s:165px;top:-6px;bottom:-40px}.panel{align-self:end}}
 /* ширше вікно: поле посередині, цифри одним рядком під ним */
 @media(min-width:600px) and (min-height:521px){
-main{--b:min(100vw - 48px,max(300px,100dvh - 326px),640px)}
-.scene{--s:max(clamp(150px,30dvh,260px),19.4vw);bottom:calc(var(--s)*-.17)}
+main{--b:min(100vw - 48px,max(300px,var(--H) - 326px),640px)}
+.scene{--s:max(clamp(150px,var(--H)*.30,260px),19.4vw);bottom:calc(var(--s)*-.17)}
 #pad{grid-template-columns:repeat(10,1fr)}#pad.six{grid-template-columns:repeat(7,1fr)}
 #pad button{height:64px;font-size:30px}#pad button small{right:6px;top:6px}
 .tools{width:min(100%,420px);margin:0 auto}.info{font-size:16px}
@@ -149,7 +155,7 @@ main{--b:min(100vw - 48px,max(300px,100dvh - 326px),640px)}
 </section>
 </main>
 <style>
-dialog{border:0;border-radius:22px;padding:20px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--sheet);color:var(--ink)}
+dialog{border:0;border-radius:22px;padding:20px;width:min(420px,calc(100vw - 32px));max-height:calc(var(--H) - 24px);overflow:auto;background:var(--sheet);color:var(--ink)}
 dialog::backdrop{background:rgb(14 22 10/.62)}
 dialog h2{font-size:24px;margin:0 0 14px}
 dialog p{margin:0 0 12px}
