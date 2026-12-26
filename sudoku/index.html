@@ -22,9 +22,10 @@
 --pen:light-dark(#6233b0,#cdb6ff);--peer:light-dark(#edf3e1,#34432a);--same:light-dark(#e2d5fb,#4c3f6e);--mark:#bfa1f7;--onm:#1a1030;--penm:#43178c;
 --red:light-dark(#b91429,#ffa096);--redbg:light-dark(#ffe1dc,#542c27);--key:light-dark(#ebf1df,#374730);--go:light-dark(#6233b0,#7a4fd0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark} /* вибір гравця головніший за систему */
 :root{--H:100svh}
 *{box-sizing:border-box;min-width:0}
-html{height:100%;background:var(--ground)}
+html{height:100%;overscroll-behavior:none;background:var(--ground)}
 body{margin:0;min-height:100%;color:var(--ink);font:16px/1.45 Onest,system-ui,sans-serif;overflow-x:clip;background:var(--ground)}
 h1,h2{font-family:Unbounded,Onest,sans-serif;font-weight:600;line-height:1.05;margin:0}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -33,6 +34,8 @@ svg.ic,.tools svg,#pad svg{fill:none;stroke:currentColor;stroke-width:2;stroke-l
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>
+// Вибрана тема – ще до першого малювання, щоб екран не блимав
+try{const m=JSON.parse(localStorage.getItem('sudoku-v1')).mode;if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch{}
 // Видима висота. У встановленому застосунку на Android 100dvh буває більшою на висоту адресного рядка
 {const r=document.documentElement,fit=()=>{const v=Math.min(innerHeight,r.clientHeight||innerHeight);if(v>0)r.style.setProperty('--H',v+'px')};
 fit();addEventListener('resize',fit);addEventListener('pageshow',fit);addEventListener('load',()=>setTimeout(fit,300))}
@@ -45,7 +48,7 @@ header{position:relative;display:flex;align-items:flex-start;gap:8px}
 h1{font-size:clamp(20px,calc(var(--b)*.076),38px);margin:0 auto 0 4px;color:var(--title);line-height:44px}
 header button{height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center}
 #new{background:var(--go);color:#fff;padding:0 18px;font-weight:600;white-space:nowrap}
-#more{width:44px;background:var(--sheet)}
+#more{width:44px;flex:none;background:var(--sheet)}
 .scene{--s:clamp(110px,var(--H)*.45 - 150px,230px);--from:calc(var(--s)*.64 - 55px);position:absolute;z-index:-1;top:-12px;bottom:calc(var(--s)*-.25);left:50%;width:100vw;transform:translateX(-50%);overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2)) 0 0/100% 80% no-repeat var(--ground)}
 .scene::before{content:"";position:absolute;inset:0 0 20%;background:linear-gradient(var(--day1),var(--day2));opacity:var(--p);transition:opacity 1.2s}
 .fields{display:none;position:absolute;z-index:-2;left:50%;width:100vw;height:calc(var(--b) + 190px);bottom:0;transform:translateX(-50%);overflow:visible}
@@ -171,6 +174,14 @@ label{display:flex;align-items:center;justify-content:space-between;gap:16px;min
 label input{appearance:none;width:46px;height:28px;border-radius:14px;background:light-dark(#8f9b84,#5d6b52);position:relative;flex:none;margin:0;cursor:pointer}
 label input::before{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;left:3px;top:3px;transition:left .15s}
 label input:checked{background:var(--go)}label input:checked::before{left:21px}
+.seg{border:0;border-bottom:1px solid var(--thin);margin:0;padding:0 0 8px;display:flex;align-items:center;gap:12px}
+.seg legend{float:left;padding:0;margin-right:auto}
+.seg div{display:grid;grid-template-columns:repeat(3,1fr);background:var(--key);border-radius:22px;padding:3px}
+.seg label{display:block;min-height:0;border:0;cursor:pointer;position:relative}
+.seg label input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.seg span{display:grid;place-items:center;height:40px;padding:0 13px;border-radius:20px;font-size:15px;font-weight:500}
+.seg input:checked+span{background:var(--go);color:#fff}
+.seg input:focus-visible+span{outline:3px solid light-dark(#8a5be0,#cdb6ff);outline-offset:2px}
 #menu .row{margin:14px 0}#menu .row .btn{flex:1;padding:4px 8px;font-size:15px}
 @media(hover:none){.kb{display:none}}
 #menu h3{font-size:17px;font-weight:600;margin:0 0 4px}
@@ -184,6 +195,7 @@ label input:checked{background:var(--go)}label input:checked::before{left:21px}
 </style>
 <dialog id="pick" aria-labelledby="t1"><h2 id="t1">Нова гра</h2><div id="levels"></div><p id="warn"></p><button class="btn" data-close>Закрити</button></dialog>
 <dialog id="menu" aria-labelledby="t2"><h2 id="t2">Налаштування</h2>
+<fieldset class="seg"><legend>Тема</legend><div><label><input type="radio" name="mode" id="m-auto" value="auto"><span>Авто</span></label><label><input type="radio" name="mode" id="m-light" value="light"><span>Світла</span></label><label><input type="radio" name="mode" id="m-dark" value="dark"><span>Темна</span></label></div></fieldset>
 <label for="o-err">Показувати помилки одразу<input type="checkbox" id="o-err"></label>
 <label for="o-same">Підсвічувати однакові цифри<input type="checkbox" id="o-same"></label>
 <label for="o-auto">Прибирати зайві нотатки після ходу<input type="checkbox" id="o-auto"></label>
@@ -288,7 +300,14 @@ const days=n=>{const a=n%10,b=n%100;return`${n} ${a===1&&b!==11?'день':a>1&&
 const today=()=>{const d=new Date();return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()};
 let S=null,opt={err:true,same:true,auto:true,dig:false},stats={},prev=null,brush=0,sel=-1,note=false,paused=false,busy=false,H=null,cells=[],job=0;
 
-const slim=s=>s&&{...s,hist:s.hist.slice(-40),redo:[]},state=()=>({S:slim(S),prev:slim(prev),opt,stats}),save=()=>store.set(state());
+let mode='auto';
+const bars=[...document.querySelectorAll('meta[name=theme-color]')].map(m=>[m,m.content]);
+function setMode(m){mode=m==='light'||m==='dark'?m:'auto';const r=document.documentElement;
+  if(mode==='auto')delete r.dataset.mode;else r.dataset.mode=mode;
+  // смуга стану телефона: бере колір тієї самої теми
+  for(const [el,own] of bars)el.content=mode==='auto'?own:mode==='light'?'#f7c7a3':'#1d1b26'}
+for(const e of document.querySelectorAll('[name=mode]'))e.onchange=()=>{setMode(e.value);save()};
+const slim=s=>s&&{...s,hist:s.hist.slice(-40),redo:[]},state=()=>({S:slim(S),prev:slim(prev),opt,stats,mode,ready}),save=()=>store.set(state());
 const live=s=>s&&!s.done&&s.hist.length>0;
 const wrong=i=>S.val[i]&&S.val[i]!==S.sol[i];
 const charge=l=>{S.ch=S.ch||[];for(const i of l){const k=i*10+S.val[i];if(!S.ch.includes(k)){S.ch.push(k);S.mist++}}};
@@ -418,17 +437,29 @@ $('hclose').onclick=()=>{H=null;draw()};
 $('hput').onclick=()=>{const s=H.steps.at(-1);H=null;sel=s.i;enter(s.d,true)};
 
 // ===== Нова гра =====
+let ready={},cooking=false;
+const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:2000}):setTimeout(f,250);
+function cook(){
+  const k=['pro','hard'].find(k=>!ready[k]);if(!k||cooking)return;cooking=true;
+  const L=LEVELS[k],r=rngOf(Math.floor(Math.random()*2**31));
+  const go=()=>{
+    if(busy||document.hidden){setTimeout(()=>idle(go),1500);return}
+    const a=attempt(L,r);if(!fits(L,a)){setTimeout(()=>idle(go),60);return}
+    ready[k]={puz:a.puz,sol:a.sol};cooking=false;save();cook()};
+  setTimeout(()=>idle(go),1500);
+}
 async function start(lv,day){
   const id=++job,L=LEVELS[lv],r=rngOf(day||Math.floor(Math.random()*2**31));busy=true;paused=false;H=null;draw();
   let best=null;const t0=Date.now();
-  for(let k=0;k<(L.tries||40);k++){
+  if(!day&&ready[lv]){best=ready[lv];delete ready[lv]}
+  else for(let k=0;k<(L.tries||40);k++){
     if(!day&&best&&best.lv>=L.min&&Date.now()-t0>3500)break;
     await new Promise(f=>setTimeout(f));if(id!==job)return;
     const a=attempt(L,r);if(better(a,best))best=a;if(fits(L,best))break;
   }
   if(live(S))prev=S;
   S={lv,day:day||0,again:!!day&&stats.day?.last===day,n:L.n,puz:best.puz,sol:best.sol,val:best.puz.slice(),notes:best.puz.map(()=>0),t:0,mist:0,hints:0,hist:[],redo:[],done:false,bad:[]};
-  busy=false;brush=0;note=false;sel=S.val.indexOf(0);build();save();draw();
+  busy=false;brush=0;cook();note=false;sel=S.val.indexOf(0);build();save();draw();
 }
 const PEAK={mini:9,easy:15,mid:21,hard:27,pro:34};
 const icon=k=>{const h=PEAK[k]||12,y=42-h,s=k==='pro'||k==='hard';return`<svg viewBox="0 0 52 42" aria-hidden="true"><path fill="var(--day2)" d="M0 0h52v42H0z"/>${k==='day'||k==='back'?`<circle cx="26" cy="${k==='day'?20:27}" r="10" fill="#f5bd55"/><path fill="var(--near)" d="M0 33c12-6 20 1 30-2s14-4 22-1v12H0z"/>`:`<path fill="var(--mid)" d="M0 42V36C8 34 10 ${y+h*.45} 18 ${y+h*.3}S24 ${y} 28 ${y}s7 ${h*.3} 11 ${h*.5} 6 ${h*.3} 13 ${h*.35}V42z"/>${s?`<path fill="#fff" d="M20.500 ${y+h*.2}C23 ${y+h*.1} 25 ${y} 28 ${y}s5 ${h*.12} 7 ${h*.25}l-4-1-3 3-3-3z"/>`:''}<path fill="var(--ground)" d="M0 38c14-5 30 2 52-2v6H0z"/>`}</svg>`};
@@ -446,10 +477,15 @@ $('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('pick'
   if(k==='back'||day&&prev?.day===t){job++;busy=paused=note=false;H=null;brush=0;const o=S;S=prev;prev=live(o)?o:null;sel=S.val.indexOf(0);build();save();draw();return}
   day?start(WEEK[new Date().getDay()],t):start(k)};
 $('next').onclick=()=>{$('win').close();start(S.lv)};
-$('more').onclick=()=>{for(const k in opt)$('o-'+k).checked=opt[k];$('menu').showModal()};
+$('more').onclick=()=>{for(const k in opt)$('o-'+k).checked=opt[k];$('m-'+mode).checked=true;$('menu').showModal()};
 for(const k in opt)$('o-'+k).onchange=e=>{opt[k]=e.target.checked;if(k==='err'&&opt.err&&S&&!S.done)charge(S.val.flatMap((_,i)=>wrong(i)?[i]:[]));save();draw()};
 $('fill').onclick=()=>{$('menu').close();if(locked())return;remember();const c=cands(geo(S.n),S.val);S.notes=c;save();draw()};
-$('again').onclick=()=>{$('menu').close();if(!S||busy)return;Object.assign(S,{again:S.again||S.done||live(S),hk:'',bad:[],ch:[],val:S.puz.slice(),notes:S.puz.map(()=>0),t:0,mist:0,hints:0,hist:[],redo:[],done:false});paused=false;H=null;sel=S.val.indexOf(0);save();draw()};
+let sure=0;
+const calm=()=>{clearTimeout(sure);sure=0;$('again').textContent='Почати спочатку';$('again').classList.remove('main')};
+$('menu').addEventListener('close',calm);
+$('again').onclick=()=>{
+  if(live(S)&&!sure){$('again').textContent='Стерти всі ходи?';$('again').classList.add('main');sure=setTimeout(calm,5000);return}
+  $('menu').close();if(!S||busy)return;Object.assign(S,{again:S.again||S.done||live(S),hk:'',bad:[],ch:[],val:S.puz.slice(),notes:S.puz.map(()=>0),t:0,mist:0,hints:0,hist:[],redo:[],done:false});paused=false;H=null;sel=S.val.indexOf(0);save();draw()};
 for(const d of document.querySelectorAll('dialog'))d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()};
 
 // ===== Керування =====
@@ -476,13 +512,22 @@ addEventListener('pagehide',save);document.addEventListener('visibilitychange',(
 
 const hot=window.claude?.hot;
 hot?.snapshot?.(state);
-const boot=d=>{const o=d?.S?d:store.get();Object.assign(opt,o.opt);stats=o.stats||{};prev=o.prev||null;
+const boot=d=>{const o=d?.S?d:store.get();Object.assign(opt,o.opt);stats=o.stats||{};setMode(o.mode);ready=o.ready||{};setTimeout(cook,3000);prev=o.prev||null;
   if(o.S?.sol&&o.S.val){S=o.S;sel=S.done?-1:S.val.indexOf(0);build();draw()}else start('easy')};
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script>
 <script>
-if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  let had=!!navigator.serviceWorker.controller,fresh=false;
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{
+    // повернулися до гри – перевіряємо, чи є нова версія; застосовуємо її, коли гру згорнуто (хід уже збережено)
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{});else if(fresh)location.reload()});
+  }).catch(()=>{}));
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)fresh=true;had=true});
+  // просимо браузер не стирати рекорди встановленої гри
+  if(matchMedia('(display-mode: standalone)').matches)navigator.storage?.persist?.().catch(()=>{});
+}
 </script>
 </body>
 </html>
