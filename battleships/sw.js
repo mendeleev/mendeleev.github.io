@@ -1,6 +1,6 @@
 // Service worker «Морський бій»: гра працює офлайн.
 // VERSION підставляє збірка (build.mjs): хеш вмісту гри, тож кеш оновлюється сам.
-const VERSION = "battleships-e2c1e3c5b7";
+const VERSION = "battleships-5ec1f1e6b7";
 const ASSETS = [
   "./",
   "index.html",
